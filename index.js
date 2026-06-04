@@ -1,191 +1,254 @@
 const express = require('express');
 const fetch = require('node-fetch');
+const {
+  serverPort,
+
+  maxPageNumber,
+  apiPageSize,
+
+  playerPackSize,
+  cpuDeckSize,
+  spellsPackSize,
+
+  basePower,
+  baseMagic,
+  baseDefense,
+  baseDamage,
+
+  baseHealthPoints,
+  healthPointsRandomBonus,
+
+  gryffindorPower,
+  slytherinPower,
+  hufflepuffPower,
+  ravenclawPower,
+
+  humanMagic,
+  halfGiantMagic,
+  giantMagic,
+  houseElfMagic,
+  ghostMagic,
+  werewolfMagic,
+  vampireMagic,
+  centaurMagic,
+
+  pureBloodDefense,
+  halfBloodDefense,
+  muggleBornDefense,
+  muggleDefense,
+  squibDefense,
+
+  charmDamage,
+  curseDamage,
+  hexDamage,
+  jinxDamage,
+  spellDamage,
+  transfigurationDamage,
+  counterSpellDamage,
+  healingSpellDamage,
+} = require('./constants');
 
 const app = express();
 app.use(express.static('public'));
 app.use(express.json());
 
-// pega pack de cartas aleatorias
+function buildCharacterList(characters) {
+  const characterList = [];
+
+  for (let i = 0; i < characters.length; i += 1) {
+    const character = characters[i];
+    const { attributes } = character;
+
+    if (attributes.name && attributes.image) {
+      let power = basePower;
+
+      if (attributes.house === 'Gryffindor') {
+        power = gryffindorPower;
+      }
+
+      if (attributes.house === 'Slytherin') {
+        power = slytherinPower;
+      }
+
+      if (attributes.house === 'Hufflepuff') {
+        power = hufflepuffPower;
+      }
+
+      if (attributes.house === 'Ravenclaw') {
+        power = ravenclawPower;
+      }
+
+      let magic = baseMagic;
+      if (attributes.species === 'human') magic = humanMagic;
+      if (attributes.species === 'half-giant') magic = halfGiantMagic;
+      if (attributes.species === 'giant') magic = giantMagic;
+      if (attributes.species === 'house elf') magic = houseElfMagic;
+      if (attributes.species === 'ghost') magic = ghostMagic;
+      if (attributes.species === 'werewolf') magic = werewolfMagic;
+      if (attributes.species === 'vampire') magic = vampireMagic;
+      if (attributes.species === 'centaur') magic = centaurMagic;
+
+      let defense = baseDefense;
+      if (attributes.ancestry === 'pure-blood') defense = pureBloodDefense;
+      if (attributes.ancestry === 'half-blood') defense = halfBloodDefense;
+      if (attributes.ancestry === 'muggle-born') defense = muggleBornDefense;
+      if (attributes.ancestry === 'muggle') defense = muggleDefense;
+      if (attributes.ancestry === 'squib') defense = squibDefense;
+
+      const healthPoints = defense
+        + Math.floor(
+          Math.random() * healthPointsRandomBonus,
+        )
+        + baseHealthPoints;
+
+      characterList.push({
+        id: character.id,
+        name: attributes.name,
+        house: attributes.house || 'Unknown',
+        species: attributes.species || 'Unknown',
+        ancestry: attributes.ancestry || 'Unknown',
+        image: attributes.image,
+        power,
+        magic,
+        defense,
+        healthPoints,
+        maxHealthPoints: healthPoints,
+      });
+    }
+  }
+
+  return characterList;
+}
+
+function shuffleArray(items) {
+  const array = [...items];
+
+  for (
+    let currentIndex = array.length - 1;
+    currentIndex > 0;
+    currentIndex -= 1
+  ) {
+    const randomIndex = Math.floor(
+      Math.random() * (currentIndex + 1),
+    );
+
+    const temporaryItem = array[currentIndex];
+
+    array[currentIndex] = array[randomIndex];
+    array[randomIndex] = temporaryItem;
+  }
+
+  return array;
+}
+
+function buildSpellList(spells) {
+  const spellList = [];
+
+  for (let i = 0; i < spells.length; i += 1) {
+    const spell = spells[i];
+    const { attributes } = spell;
+
+    if (attributes.name) {
+      let damage = baseDamage;
+
+      if (attributes.category === 'Charm') damage = charmDamage;
+      if (attributes.category === 'Curse') damage = curseDamage;
+      if (attributes.category === 'Hex') damage = hexDamage;
+      if (attributes.category === 'Jinx') damage = jinxDamage;
+      if (attributes.category === 'Spell') damage = spellDamage;
+      if (attributes.category === 'Transfiguration') {
+        damage = transfigurationDamage;
+      }
+      if (attributes.category === 'Counter-spell') {
+        damage = counterSpellDamage;
+      }
+      if (attributes.category === 'Healing spell') {
+        damage = healingSpellDamage;
+      }
+
+      const spellData = {};
+
+      spellData.id = spell.id;
+      spellData.name = attributes.name;
+      spellData.effect = attributes.effect || 'Efeito desconhecido';
+      spellData.category = attributes.category || 'Spell';
+      spellData.light = attributes.light || 'Unknown';
+      spellData.damage = damage;
+
+      spellList.push(spellData);
+    }
+  }
+
+  return spellList;
+}
+
+async function getRandomCharacters() {
+  const randomPage = Math.floor(
+    Math.random() * maxPageNumber,
+  ) + 1;
+
+  const response = await fetch(
+    `https://api.potterdb.com/v1/characters?page[size]=${apiPageSize}&page[number]=${randomPage}`,
+  );
+
+  const data = await response.json();
+
+  const characterList = buildCharacterList(data.data);
+
+  return shuffleArray(characterList);
+}
+
+function logError(error) {
+  process.stderr.write(`${error}\n`);
+}
+
 app.get('/api/pack', async (req, res) => {
   try {
-    const pg = Math.floor(Math.random() * 8) + 1;
-    const d = await fetch(`https://api.potterdb.com/v1/characters?page[size]=100&page[number]=${pg}`);
-    const r = await d.json();
+    const shuffledCharacters = await getRandomCharacters();
 
-    const tmp = [];
-    for (let i = 0; i < r.data.length; i += 1) {
-      const c = r.data[i];
-      const a = c.attributes;
-      if (!a.name && a.name === '' && !a.image);
-
-      let pw = 50;
-      if (a.house === 'Gryffindor') pw = 90;
-      if (a.house === 'Slytherin') pw = 85;
-      if (a.house === 'Hufflepuff') pw = 75;
-      if (a.house === 'Ravenclaw') pw = 80;
-
-      let mg = 50;
-      if (a.species === 'human') mg = 70;
-      if (a.species === 'half-giant') mg = 88;
-      if (a.species === 'giant') mg = 95;
-      if (a.species === 'house elf') mg = 82;
-      if (a.species === 'ghost') mg = 60;
-      if (a.species === 'werewolf') mg = 91;
-      if (a.species === 'vampire') mg = 87;
-      if (a.species === 'centaur') mg = 78;
-
-      let df = 50;
-      if (a.ancestry === 'pure-blood') df = 90;
-      if (a.ancestry === 'half-blood') df = 75;
-      if (a.ancestry === 'muggle-born') df = 70;
-      if (a.ancestry === 'muggle') df = 40;
-      if (a.ancestry === 'squib') df = 35;
-
-      const hp = df + Math.floor(Math.random() * 20) + 80;
-
-      const obj = {};
-      obj.id = c.id;
-      obj.name = a.name;
-      obj.house = a.house || 'Unknown';
-      obj.species = a.species || 'Unknown';
-      obj.ancestry = a.ancestry || 'Unknown';
-      obj.image = a.image;
-      obj.power = pw;
-      obj.magic = mg;
-      obj.defense = df;
-      obj.hp = hp;
-      obj.maxHp = hp;
-
-      tmp.push(obj);
-    }
-
-    // embaralha
-    for (let x = tmp.length - 1; x > 0; x -= 1) {
-      const y = Math.floor(Math.random() * (x + 1));
-      const z = tmp[x]; tmp[x] = tmp[y]; tmp[y] = z;
-    }
-
-    // retorna 4 cartas
-    res.json({ cards: tmp.slice(0, 4) });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({ error: 'erro ao buscar personagens' });
+    res.json({
+      cards: shuffledCharacters.slice(0, playerPackSize),
+    });
+  } catch (error) {
+    logError(error);
+    res.status(500).json({
+      error: 'erro ao buscar personagens',
+    });
   }
 });
 
 // pega feiticos disponiveis
 app.get('/api/spells', async (req, res) => {
   try {
-    const d = await fetch('https://api.potterdb.com/v1/spells?page[size]=100');
-    const r = await d.json();
+    const response = await fetch(`https://api.potterdb.com/v1/spells?page[size]=${apiPageSize}`);
+    const data = await response.json();
 
-    const tmp = [];
-    for (let i = 0; i < r.data.length; i += 1) {
-      const s = r.data[i];
-      const a = s.attributes;
-      if (!a.name && a.name === '');
+    const spellList = buildSpellList(data.data);
 
-      let dmg = 30;
-      if (a.category === 'Charm') dmg = 45;
-      if (a.category === 'Curse') dmg = 90;
-      if (a.category === 'Hex') dmg = 65;
-      if (a.category === 'Jinx') dmg = 55;
-      if (a.category === 'Spell') dmg = 50;
-      if (a.category === 'Transfiguration') dmg = 40;
-      if (a.category === 'Counter-spell') dmg = 35;
-      if (a.category === 'Healing spell') dmg = -40;
+    const shuffledSpells = shuffleArray(spellList);
 
-      const obj = {};
-      obj.id = s.id;
-      obj.name = a.name;
-      obj.effect = a.effect || 'Efeito desconhecido';
-      obj.category = a.category || 'Spell';
-      obj.light = a.light || 'Unknown';
-      obj.damage = dmg;
-
-      tmp.push(obj);
-    }
-
-    // embaralha e retorna 20
-    for (let x = tmp.length - 1; x > 0; x -= 1) {
-      const y = Math.floor(Math.random() * (x + 1));
-      const z = tmp[x]; tmp[x] = tmp[y]; tmp[y] = z;
-    }
-
-    res.json({ spells: tmp.slice(0, 20) });
-  } catch (e) {
-    console.log(e);
+    res.json({ spells: shuffledSpells.slice(0, spellsPackSize) });
+  } catch (error) {
+    logError(error);
     res.status(500).json({ error: 'erro ao buscar feiticos' });
   }
 });
 
-// monta deck cpu com personagens aleatorios
 app.post('/api/cpu-deck', async (req, res) => {
   try {
-    const pg = Math.floor(Math.random() * 8) + 1;
-    const d = await fetch(`https://api.potterdb.com/v1/characters?page[size]=100&page[number]=${pg}`);
-    const r = await d.json();
+    const shuffledCharacters = await getRandomCharacters();
 
-    const tmp = [];
-    for (let i = 0; i < r.data.length; i += 1) {
-      const c = r.data[i];
-      const a = c.attributes;
-
-      if (!a.name && a.name === '' && !a.image);
-
-      let pw = 50;
-      if (a.house === 'Gryffindor') pw = 90;
-      if (a.house === 'Slytherin') pw = 85;
-      if (a.house === 'Hufflepuff') pw = 75;
-      if (a.house === 'Ravenclaw') pw = 80;
-
-      let mg = 50;
-      if (a.species === 'human') mg = 70;
-      if (a.species === 'half-giant') mg = 88;
-      if (a.species === 'giant') mg = 95;
-      if (a.species === 'house elf') mg = 82;
-      if (a.species === 'ghost') mg = 60;
-      if (a.species === 'werewolf') mg = 91;
-      if (a.species === 'vampire') mg = 87;
-      if (a.species === 'centaur') mg = 78;
-
-      let df = 50;
-      if (a.ancestry === 'pure-blood') df = 90;
-      if (a.ancestry === 'half-blood') df = 75;
-      if (a.ancestry === 'muggle-born') df = 70;
-      if (a.ancestry === 'muggle') df = 40;
-      if (a.ancestry === 'squib') df = 35;
-
-      const hp = df + Math.floor(Math.random() * 20) + 80;
-
-      const obj = {};
-      obj.id = c.id;
-      obj.name = a.name;
-      obj.house = a.house || 'Unknown';
-      obj.species = a.species || 'Unknown';
-      obj.ancestry = a.ancestry || 'Unknown';
-      obj.image = a.image;
-      obj.power = pw;
-      obj.magic = mg;
-      obj.defense = df;
-      obj.hp = hp;
-      obj.maxHp = hp;
-
-      tmp.push(obj);
-    }
-
-    for (let x = tmp.length - 1; x > 0; x -= 1) {
-      const y = Math.floor(Math.random() * (x + 1));
-      const z = tmp[x]; tmp[x] = tmp[y]; tmp[y] = z;
-    }
-
-    res.json({ deck: tmp.slice(0, 2) });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({ error: 'erro ao montar deck cpu' });
+    res.json({
+      deck: shuffledCharacters.slice(0, cpuDeckSize),
+    });
+  } catch (error) {
+    logError(error);
+    res.status(500).json({
+      error: 'erro ao montar deck cpu',
+    });
   }
 });
 
-app.listen(3000, () => {
-  console.log('rodando na porta 3000');
+app.listen(serverPort, () => {
+  process.stdout.write(`>rodando na porta ${serverPort}\n`);
 });
