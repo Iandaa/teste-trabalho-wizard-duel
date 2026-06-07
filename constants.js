@@ -43,6 +43,34 @@ const spellDamage = 50;
 const transfigurationDamage = 40;
 const counterSpellDamage = 35;
 const healingSpellDamage = -40;
+//
+const highHealthThreshold = 0.6;
+const mediumHealthThreshold = 0.3;
+
+const loadingStartProgress = '20%';
+const loadingSpellsProgress = '55%';
+const loadingCpuProgress = '85%';
+const loadingCompleteProgress = '100%';
+
+const playerSpellCount = 5;
+
+const loadingFadeDelay = 400;
+const loadingScreenHideDelay = 600;
+
+const draftSelectionCount = 2;
+
+const damageVariationMultiplier = 0.4;
+const minimumDamageMultiplier = 0.8;
+
+const battleAnimationDuration = 500;
+const hitAnimationDuration = 600;
+
+const endGameDelay = 800;
+
+const roundUpdateDelay = 700;
+const cpuAttackDelay = 800;
+
+const defaultCharacterImage = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/No_image_available.svg/300px-No_image_available.svg.png';
 
 module.exports = {
   serverPort,
@@ -90,4 +118,32 @@ module.exports = {
   transfigurationDamage,
   counterSpellDamage,
   healingSpellDamage,
+  //
+  highHealthThreshold,
+  mediumHealthThreshold,
+
+  loadingStartProgress,
+  loadingSpellsProgress,
+  loadingCpuProgress,
+  loadingCompleteProgress,
+
+  playerSpellCount,
+
+  loadingFadeDelay,
+  loadingScreenHideDelay,
+
+  draftSelectionCount,
+
+  damageVariationMultiplier,
+  minimumDamageMultiplier,
+
+  battleAnimationDuration,
+  hitAnimationDuration,
+
+  endGameDelay,
+
+  roundUpdateDelay,
+  cpuAttackDelay,
+
+  defaultCharacterImage,
 };
